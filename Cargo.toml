@@ -6,12 +6,8 @@ repository = "https://github.com/paritytech/polkadot-sdk-parachain-template.git"
 edition = "2021"
 
 [workspace]
-default-members = ["pallets/template", "runtime"]
-members = [
-    "node",
-    "pallets/template",
-    "runtime",
-]
+default-members = ["pallets/template", "pallets/omnilend-lending", "runtime"]
+members = ["node", "pallets/template", "pallets/omnilend-lending", "runtime"]
 resolver = "2"
 
 
