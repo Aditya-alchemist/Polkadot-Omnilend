@@ -10588,6 +10588,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "pallet-omnilend-lending"
+version = "0.1.0"
+dependencies = [
+ "parity-scale-codec",
+ "polkadot-sdk-frame",
+ "scale-info",
+]
+
+[[package]]
 name = "pallet-on-demand-para"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
