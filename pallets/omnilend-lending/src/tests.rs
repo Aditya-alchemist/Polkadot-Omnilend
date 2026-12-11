@@ -1,7 +1,7 @@
 
 use crate::{mock::*, Error, Event, Supplied};
-use frame::{assert_noop, assert_ok, testing_prelude::*};
-
+use frame::testing_prelude::*;
+use frame::deps::frame_support::{assert_noop, assert_ok};
 #[test]
 fn alice_can_supply_successfully() {
     new_test_ext().execute_with(|| {
