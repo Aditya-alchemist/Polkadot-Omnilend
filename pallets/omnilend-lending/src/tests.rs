@@ -5,7 +5,9 @@ use frame::deps::frame_support::{assert_noop, assert_ok};
 #[test]
 fn alice_can_supply_successfully() {
     new_test_ext().execute_with(|| {
-        System::set_block_number(1);;
+        System::set_block_number(1);
+
+        let alice = 1;
 
         assert_ok!(OmniLend::supply(
             RuntimeOrigin::signed(alice),
