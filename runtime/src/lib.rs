@@ -300,6 +300,10 @@ mod runtime {
 	// Template
 	#[runtime::pallet_index(50)]
 	pub type TemplatePallet = pallet_parachain_template;
+
+	// OmniLend
+	#[runtime::pallet_index(51)]
+	pub type OmniLend = pallet_omnilend_lending;
 }
 
 #[docify::export(register_validate_block)]

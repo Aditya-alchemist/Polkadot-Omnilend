@@ -11652,6 +11652,7 @@ dependencies = [
  "docify",
  "hex-literal",
  "log",
+ "pallet-omnilend-lending",
  "pallet-parachain-template",
  "parity-scale-codec",
  "polkadot-sdk",
