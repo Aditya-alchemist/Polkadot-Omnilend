@@ -304,6 +304,10 @@ mod runtime {
 	// OmniLend
 	#[runtime::pallet_index(51)]
 	pub type OmniLend = pallet_omnilend_lending;
+
+	// Assets
+	#[runtime::pallet_index(52)]
+	pub type Assets = pallet_assets;
 }
 
 #[docify::export(register_validate_block)]

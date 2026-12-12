@@ -18,6 +18,7 @@ workspace = true
 [dependencies]
 codec = { features = ["derive"], workspace = true }
 docify = { workspace = true }
+pallet-assets = { workspace = true }
 hex-literal = { optional = true, workspace = true, default-features = true }
 log = { workspace = true }
 scale-info = { features = ["derive"], workspace = true }
@@ -74,6 +75,7 @@ std = [
 	"codec/std",
 	"cumulus-pallet-parachain-system/std",
 	"log/std",
+	"pallet-assets/std",
 	"pallet-parachain-template/std",
 	"pallet-omnilend-lending/std",
 	"polkadot-sdk/std",
@@ -84,6 +86,7 @@ std = [
 runtime-benchmarks = [
 	"cumulus-pallet-parachain-system/runtime-benchmarks",
 	"hex-literal",
+	"pallet-assets/runtime-benchmarks",
 	"pallet-parachain-template/runtime-benchmarks",
 	"pallet-omnilend-lending/runtime-benchmarks",
 	"polkadot-sdk/runtime-benchmarks",
@@ -91,6 +94,7 @@ runtime-benchmarks = [
 try-runtime = [
 	"cumulus-pallet-parachain-system/try-runtime",
 	"pallet-parachain-template/try-runtime",
+	"pallet-assets/try-runtime",
 	"pallet-omnilend-lending/try-runtime",
 	"polkadot-sdk/try-runtime",
 ]
