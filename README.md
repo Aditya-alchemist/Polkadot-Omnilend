@@ -1,270 +1,489 @@
-<div align="center">
+# OmniLend
 
-# Polkadot SDK's Parachain Template
+**A lending-focused parachain built with the Polkadot SDK and FRAME.**
 
-<img height="70px" alt="Polkadot SDK Logo" src="https://github.com/paritytech/polkadot-sdk/raw/master/docs/images/Polkadot_Logo_Horizontal_Pink_White.png#gh-dark-mode-only"/>
-<img height="70px" alt="Polkadot SDK Logo" src="https://github.com/paritytech/polkadot-sdk/raw/master/docs/images/Polkadot_Logo_Horizontal_Pink_Black.png#gh-light-mode-only"/>
+OmniLend is an experimental standalone parachain designed to provide the foundation for an on-chain lending protocol. It is built using the Polkadot SDK, Cumulus, and custom FRAME pallets.
 
-> This is a template for creating a [parachain](https://wiki.polkadot.network/docs/learn-parachains) based on Polkadot SDK.
->
-> This template is automatically updated after releases in the main [Polkadot SDK monorepo](https://github.com/paritytech/polkadot-sdk).
+The long-term goal is to support a lending environment where users can supply assets, use collateral, borrow against their positions, and manage liquidation through native runtime logic.
 
-</div>
+The project is currently under active development. Its initial implementation focuses on the parachain runtime, asset infrastructure, and the first lending pallet.
 
-## Table of Contents
+---
 
-- [Intro](#intro)
+## Overview
 
-- [Template Structure](#template-structure)
+OmniLend is designed around three main components:
 
-- [Getting Started](#getting-started)
+- **Parachain runtime:** Defines the chain's execution environment and composes the FRAME pallets.
+- **Lending pallet:** Implements the initial lending-related storage and dispatchable operations.
+- **Asset infrastructure:** Uses the native FRAME Assets pallet to provide on-chain asset functionality.
 
-- [Starting a Development Chain](#starting-a-development-chain)
+The project uses the Polkadot SDK's Cumulus framework to build a parachain that can connect to a relay chain.
 
-  - [Omni Node](#omni-node-prerequisites)
-  - [Zombienet setup with Omni Node](#zombienet-setup-with-omni-node)
-  - [Parachain Template Node](#parachain-template-node)
-  - [Connect with the Polkadot-JS Apps Front-End](#connect-with-the-polkadot-js-apps-front-end)
-  - [Takeaways](#takeaways)
+### Current implementation
 
-- [Runtime development](#runtime-development)
-- [Contributing](#contributing)
-- [Getting Help](#getting-help)
+| Component | Status |
+|---|---|
+| Custom parachain runtime | Implemented |
+| Cumulus parachain infrastructure | Configured |
+| Custom OmniLend lending pallet | Initial implementation |
+| Supply extrinsic | Implemented |
+| Supply accounting storage | Implemented |
+| Supply events and validation | Implemented |
+| FRAME Assets pallet | Integrated into runtime |
+| Development chain specification | Available |
+| Local relay chain configuration | Available |
+| Borrowing and collateral management | Planned |
+| Liquidation mechanism | Planned |
+| Actual asset transfers in lending operations | Planned |
 
-## Intro
+**Note:** The current `supply()` implementation records an account's supplied amount in runtime storage. It does not yet transfer or lock assets through the Assets pallet.
 
-- ⏫ This template provides a starting point to build a [parachain](https://wiki.polkadot.network/docs/learn-parachains).
+---
 
-- ☁️ It is based on the
-  [Cumulus](https://paritytech.github.io/polkadot-sdk/master/polkadot_sdk_docs/polkadot_sdk/cumulus/index.html) framework.
+## Architecture
 
-- 🔧 Its runtime is configured with a single custom pallet as a starting point, and a handful of ready-made pallets
-  such as a [Balances pallet](https://paritytech.github.io/polkadot-sdk/master/pallet_balances/index.html).
+OmniLend follows the modular architecture of a Polkadot SDK-based parachain.
 
-- 👉 Learn more about parachains [here](https://wiki.polkadot.network/docs/learn-parachains)
+```text
+                    OmniLend Parachain
+                            |
+             +--------------+--------------+
+             |                             |
+        Parachain Node                Runtime
+             |                             |
+      Block Production             FRAME Pallets
+             |                             |
+      Cumulus Framework       +-------------+-------------+
+             |               |             |             |
+       Relay Chain       Balances      Assets       OmniLend
+             |                                         Lending
+       Rococo Local                                  Pallet
+```
 
-## Template Structure
+### Repository structure
 
-A Polkadot SDK based project such as this one consists of:
+```text
+Polkadot-OmniLend/
+│
+├── node/
+│   ├── src/
+│   │   ├── chain_spec.rs
+│   │   ├── cli.rs
+│   │   ├── command.rs
+│   │   ├── rpc.rs
+│   │   ├── service.rs
+│   │   └── main.rs
+│   └── Cargo.toml
+│
+├── pallets/
+│   ├── omnilend-lending/
+│   │   ├── src/
+│   │   │   ├── lib.rs
+│   │   │   ├── mock.rs
+│   │   │   └── tests.rs
+│   │   └── Cargo.toml
+│   │
+│   └── template/
+│
+├── runtime/
+│   └── src/
+│       ├── configs/
+│       ├── apis.rs
+│       ├── genesis_config_presets.rs
+│       └── lib.rs
+│
+├── .github/
+├── Cargo.toml
+├── Cargo.lock
+├── Dockerfile
+├── dev_chain_spec.json
+├── zombienet.toml
+└── zombienet-omni-node.toml
+```
 
-- 🧮 the [Runtime](./runtime/README.md) - the core logic of the parachain.
-- 🎨 the [Pallets](./pallets/README.md) - from which the runtime is constructed.
-- 💿 a [Node](./node/README.md) - the binary application, not part of the project default-members list and not compiled unless
-  building the project with `--workspace` flag, which builds all workspace members, and is an alternative to
-  [Omni Node](https://paritytech.github.io/polkadot-sdk/master/polkadot_sdk_docs/reference_docs/omni_node/index.html).
+### 1. Runtime
+
+The runtime is the core execution environment of OmniLend.
+
+It is built using FRAME and Cumulus and composes the following pallets:
+
+| Pallet | Purpose |
+|---|---|
+| System | Core blockchain functionality |
+| ParachainSystem | Parachain integration with the relay chain |
+| Balances | Native account balances |
+| TransactionPayment | Transaction fee handling |
+| Sudo | Development root administration |
+| CollatorSelection | Collator management |
+| Session | Session key management |
+| Aura | Block authoring |
+| XcmpQueue | Cross-chain message queue |
+| PolkadotXcm | XCM functionality |
+| MessageQueue | Message processing |
+| TemplatePallet | Retained FRAME template pallet |
+| OmniLend | Custom lending logic |
+| Assets | Multi-asset functionality |
+
+The runtime currently uses:
+
+- `u128` as its balance type.
+- `u32` as its block number type.
+- Aura-based block production.
+- A parachain ID of `1000`.
+- A configured average block time of 6 seconds.
+
+The runtime also includes XCM and XCMP infrastructure. Application-level cross-chain lending functionality is not yet implemented.
+
+### 2. OmniLend Lending Pallet
+
+Location: `pallets/omnilend-lending/`
+
+The custom lending pallet is being developed independently from the original template pallet.
+
+It currently provides the initial supply-accounting functionality.
+
+#### Storage
+
+The pallet defines:
+
+```rust
+pub type Supplied<T: Config> =
+    StorageMap<
+        _,
+        Blake2_128Concat,
+        T::AccountId,
+        u128,
+        ValueQuery
+    >;
+```
+
+This storage map tracks the total amount recorded as supplied by each account.
+
+#### Dispatchable functions
+
+**`supply(origin, amount)`**
+
+Allows a signed account to record a supply amount.
+
+The operation:
+
+1. Verifies that the caller is signed.
+2. Rejects zero amounts.
+3. Uses checked arithmetic to prevent overflow.
+4. Updates the account's supplied balance.
+5. Emits a successful supply event.
+
+Example:
+
+```rust
+OmniLend::supply(
+    RuntimeOrigin::signed(alice),
+    1_000
+);
+```
+
+#### Events
+
+```rust
+SuppliedSuccessfully {
+    who: T::AccountId,
+    amount: u128,
+}
+```
+
+#### Errors
+
+| Error | Description |
+|---|---|
+| `ZeroAmount` | The supplied amount must be greater than zero. |
+| `BalanceOverflow` | The resulting supplied amount would exceed the `u128` limit. |
+
+#### Testing
+
+The pallet includes FRAME mock-runtime tests covering:
+
+- Successful supply operations.
+- Accumulation across multiple supply operations.
+- Rejection of zero-value supplies.
+- Overflow protection.
+
+The tests validate the pallet's accounting logic. They do not yet test real asset transfers.
+
+### 3. Asset Infrastructure
+
+OmniLend integrates the native `pallet-assets` implementation into its runtime.
+
+The Assets pallet is configured with:
+
+- `u128` asset balances.
+- `Balances` as its currency.
+- Signed account authorization for asset creation.
+- Root authorization for force operations.
+
+The development genesis configuration also initializes a test asset:
+
+| Property | Value |
+|---|---|
+| Asset ID | `1` |
+| Name | Test USD |
+| Symbol | TUSD |
+| Decimals | `6` |
+
+This provides a starting point for integrating asset-backed lending operations.
+
+---
+
+## Technology Stack
+
+| Technology | Usage |
+|---|---|
+| Rust | Primary programming language |
+| Polkadot SDK | Blockchain development framework |
+| FRAME | Runtime and pallet development |
+| Cumulus | Parachain infrastructure |
+| Substrate | Blockchain runtime foundations |
+| Aura | Block production |
+| XCM / XCMP | Cross-chain infrastructure |
+| `pallet-assets` | Multi-asset management |
+| Zombienet | Local relay chain and parachain testing |
+| Cargo | Dependency and build management |
+
+The project currently uses Polkadot SDK version `2611.0.0`.
+
+---
 
 ## Getting Started
 
-- 🦀 The template is using the Rust language.
+### Prerequisites
 
-- 👉 Check the
-  [Rust installation instructions](https://www.rust-lang.org/tools/install) for your system.
+Install the following tools:
 
-- 🛠️ Depending on your operating system and Rust version, there might be additional
-  packages required to compile this template - please take note of the Rust compiler output.
+- Rust and Cargo
+- Polkadot SDK-compatible Rust components
+- Git
+- Zombienet
+- Polkadot relay-chain binaries
+- `polkadot-omni-node` if using the Omni Node configuration
 
-Fetch parachain template code:
+The project has been developed using Rust 1.88.0.
 
-```sh
-git clone https://github.com/paritytech/polkadot-sdk-parachain-template.git parachain-template
+Install the WebAssembly target:
 
-cd parachain-template
+```bash
+rustup target add wasm32-unknown-unknown
 ```
 
-## Starting a Development Chain
+Install the Rust source component:
 
-The parachain template relies on a hardcoded parachain id which is defined in the runtime code
-and referenced throughout the contents of this file as `{{PARACHAIN_ID}}`. Please replace
-any command or file referencing this placeholder with the value of the `PARACHAIN_ID` constant:
-
-```rust,ignore
-pub const PARACHAIN_ID: u32 = 1000;
+```bash
+rustup component add rust-src
 ```
 
-### Omni Node Prerequisites
+### Clone the repository
 
-[Omni Node](https://paritytech.github.io/polkadot-sdk/master/polkadot_sdk_docs/reference_docs/omni_node/index.html) can
-be used to run the parachain template's runtime. `polkadot-omni-node` binary crate usage is described at a high-level
-[on crates.io](https://crates.io/crates/polkadot-omni-node).
+```bash
+git clone https://github.com/Aditya-alchemist/Polkadot-OmniLend.git
 
-#### Install `polkadot-omni-node`
+cd Polkadot-OmniLend
+```
 
-```sh
+### Build the project
+
+Build the workspace:
+
+```bash
+cargo build --workspace --locked
+```
+
+Build the runtime using the production profile:
+
+```bash
+cargo build --profile production --locked \
+    --package parachain-template-runtime
+```
+
+### Run tests
+
+Run the workspace test suite:
+
+```bash
+cargo test --locked
+```
+
+Run the lending pallet tests independently:
+
+```bash
+cargo test --locked -p pallet-omnilend-lending
+```
+
+---
+
+## Running a Local Parachain
+
+OmniLend includes a development chain specification and Zombienet configuration.
+
+The local network consists of:
+
+- Two relay-chain validators: Alice and Bob.
+- One parachain collator: Charlie.
+- Parachain ID: `1000`.
+- Relay chain: `rococo-local`.
+
+### Option 1: Run with Omni Node
+
+Install the Omni Node binary:
+
+```bash
 cargo install polkadot-omni-node
 ```
 
-> For more advanced options, please see the installation section at [`crates.io/omni-node`](https://crates.io/crates/polkadot-omni-node).
-
-#### Build `parachain-template-runtime`
-
-```sh
-cargo build --profile production
-```
-
-#### Install `staging-chain-spec-builder`
-
-```sh
-cargo install staging-chain-spec-builder
-```
-
-> For more advanced options, please see the installation section at [`crates.io/staging-chain-spec-builder`](https://crates.io/crates/staging-chain-spec-builder).
-
-#### Use `chain-spec-builder` to generate the `chain_spec.json` file
-
-```sh
-chain-spec-builder create --relay-chain "rococo-local" --runtime \
-    target/release/wbuild/parachain-template-runtime/parachain_template_runtime.wasm named-preset development
-```
-
-**Note**: the `relay-chain` flag is required by Omni Node. The `relay-chain` value is set in accordance
-with the relay chain ID where this instantiation of parachain-template will connect to.
-
-#### Run Omni Node
-
-Start Omni Node with the generated chain spec. We'll start it in development mode (without a relay chain config), producing
-and finalizing blocks based on manual seal, configured below to seal a block with each second.
+Build the runtime:
 
 ```bash
-polkadot-omni-node --chain <path/to/chain_spec.json> --dev --dev-block-time 1000
+cargo build --profile production --locked \
+    --package parachain-template-runtime
 ```
 
-However, such a setup is not close to what would run in production, and for that we need to setup a local
-relay chain network that will help with the block finalization. In this guide we'll setup a local relay chain
-as well. We'll not do it manually, by starting one node at a time, but we'll use [zombienet](https://paritytech.github.io/zombienet/intro.html).
+The repository includes a development chain specification at:
 
-Follow through the next section for more details on how to do it.
-
-### Zombienet setup with Omni Node
-
-Assuming we continue from the last step of the previous section, we have a chain spec and we need to setup a relay chain.
-We can install `zombienet` as described [here](https://paritytech.github.io/zombienet/install.html#installation), and
-`zombienet-omni-node.toml` contains the network specification we want to start.
-
-#### Relay chain prerequisites
-
-Download the `polkadot` (and the accompanying `polkadot-prepare-worker` and `polkadot-execute-worker`) binaries from
-[Polkadot SDK releases](https://github.com/paritytech/polkadot-sdk/releases). Then expose them on `PATH` like so:
-
-```sh
-export PATH="$PATH:<path/to/binaries>"
+```text
+dev_chain_spec.json
 ```
 
-#### Update `zombienet-omni-node.toml` with a valid chain spec path
+Start the local parachain using the supplied configuration:
 
-To simplify the process of using the parachain-template with zombienet and Omni Node, we've added a pre-configured
-development chain spec (dev_chain_spec.json) to the parachain template. The zombienet-omni-node.toml file of this
-template points to it, but you can update it to an updated chain spec generated on your machine. To generate a
-chain spec refer to [staging-chain-spec-builder](https://crates.io/crates/staging-chain-spec-builder)
-
-Then make the changes in the network specification like so:
-
-```toml
-# ...
-[[parachains]]
-id = "<PARACHAIN_ID>"
-chain_spec_path = "<TO BE UPDATED WITH A VALID PATH>"
-# ...
-```
-
-#### Start the network
-
-```sh
+```bash
 zombienet --provider native spawn zombienet-omni-node.toml
 ```
 
-### Parachain Template Node
+The configuration expects:
 
-As mentioned in the `Template Structure` section, the `node` crate is optionally compiled and it is an alternative
-to `Omni Node`. Similarly, it requires setting up a relay chain, and we'll use `zombienet` once more.
+- `polkadot` to be available on your PATH.
+- `polkadot-omni-node` to be available on your PATH.
+- The development chain specification to be accessible at `./dev_chain_spec.json`.
 
-#### Install the `parachain-template-node`
+### Option 2: Run with the custom parachain node
 
-```sh
-cargo install --path node --locked
+The repository also contains a custom parachain node implementation.
+
+Build the workspace, including the node:
+
+```bash
+cargo build --workspace --locked
 ```
 
-#### Setup and start the network
+Start the local network:
 
-For setup, please consider the instructions for `zombienet` installation [here](https://paritytech.github.io/zombienet/install.html#installation)
-and [relay chain prerequisites](#relay-chain-prerequisites).
-
-We're left just with starting the network:
-
-```sh
+```bash
 zombienet --provider native spawn zombienet.toml
 ```
 
-### Connect with the Polkadot-JS Apps Front-End
+This configuration expects the `parachain-template-node` binary to be available on your PATH.
 
-- 🌐 You can interact with your local node using the
-  hosted version of the Polkadot/Substrate Portal:
-  [relay chain](https://polkadot.js.org/apps/#/explorer?rpc=ws://localhost:9944)
-  and [parachain](https://polkadot.js.org/apps/#/explorer?rpc=ws://localhost:9988).
+The node is an alternative to Omni Node and uses the same runtime.
 
-- 🪐 A hosted version is also
-  available on [IPFS](https://dotapps.io/).
+---
 
-- 🧑‍🔧 You can also find the source code and instructions for hosting your own instance in the
-  [`polkadot-js/apps`](https://github.com/polkadot-js/apps) repository.
+## Development and Testing
 
-### Takeaways
+OmniLend is being developed incrementally.
 
-Development parachains:
+The current development focus is on building the runtime and implementing protocol functionality as independent FRAME pallets.
 
-- 🔗 Connect to relay chains, and we showcased how to connect to a local one.
-- 🧹 Do not persist the state.
-- 💰 Are preconfigured with a genesis state that includes several prefunded development accounts.
-- 🧑‍⚖️ Development accounts are used as validators, collators, and `sudo` accounts.
+Suggested development workflow:
 
-## Runtime development
+1. Implement or modify a pallet.
+2. Add the pallet to the runtime.
+3. Configure its runtime dependencies.
+4. Write mock-runtime unit tests.
+5. Run the pallet tests.
+6. Build the runtime.
+7. Test the integrated runtime on a local development network.
 
-We recommend using [`chopsticks`](https://github.com/AcalaNetwork/chopsticks) when the focus is more on the runtime
-development and `OmniNode` is enough as is.
+For runtime-focused experimentation, the Polkadot SDK template also supports development with Chopsticks.
 
-### Install chopsticks
+---
 
-To use `chopsticks`, please install the latest version according to the installation [guide](https://github.com/AcalaNetwork/chopsticks?tab=readme-ov-file#install).
+## Roadmap
 
-### Build a raw chain spec
+The following are planned development milestones, not claims of existing functionality.
 
-Build the `parachain-template-runtime` as mentioned before in this guide and use `chain-spec-builder`
-again but this time by passing `--raw-storage` flag:
+### Phase 1 — Parachain Foundation
 
-```sh
-chain-spec-builder create --raw-storage --relay-chain "rococo-local" --runtime \
-    target/release/wbuild/parachain-template-runtime/parachain_template_runtime.wasm named-preset development
-```
+- [x] Set up a Polkadot SDK parachain workspace.
+- [x] Configure the custom runtime.
+- [x] Integrate the OmniLend lending pallet.
+- [x] Integrate the FRAME Assets pallet.
+- [x] Implement initial supply accounting.
+- [x] Add validation and unit tests.
+- [ ] Complete lending-to-assets integration.
 
-### Start `chopsticks` with the chain spec
+### Phase 2 — Lending Core
 
-```sh
-npx @acala-network/chopsticks@latest --chain-spec <path/to/chain_spec.json>
-```
+- [ ] Implement asset-backed deposits.
+- [ ] Implement collateral accounting.
+- [ ] Define collateral factors and borrowing limits.
+- [ ] Implement borrowing operations.
+- [ ] Implement repayment operations.
+- [ ] Add position and debt tracking.
 
-### Alternatives
+### Phase 3 — Risk Management
 
-`OmniNode` can be still used for runtime development if using the `--dev` flag, while `parachain-template-node` doesn't
-support it at this moment. It can still be used to test a runtime in a full setup where it is started alongside a
-relay chain network (see [Parachain Template node](#parachain-template-node) setup).
+- [ ] Implement collateral valuation.
+- [ ] Integrate price oracles.
+- [ ] Implement health-factor calculations.
+- [ ] Implement liquidation eligibility checks.
+- [ ] Implement liquidation execution and penalties.
+
+### Phase 4 — Cross-Chain Functionality
+
+- [ ] Integrate XCM-based asset transfers.
+- [ ] Explore cross-chain collateral management.
+- [ ] Support interactions with other parachains.
+- [ ] Evaluate additional security and risk controls.
+
+### Phase 5 — Testing and Deployment
+
+- [ ] Expand unit and integration test coverage.
+- [ ] Add benchmarking for custom pallets.
+- [ ] Conduct security reviews.
+- [ ] Prepare a public testnet.
+- [ ] Evaluate production deployment requirements.
+
+---
 
 ## Contributing
 
-- 🔄 This template is automatically updated after releases in the main [Polkadot SDK monorepo](https://github.com/paritytech/polkadot-sdk).
+Contributions, suggestions, and discussions are welcome.
 
-- ➡️ Any pull requests should be directed to this [source](https://github.com/paritytech/polkadot-sdk/tree/master/templates/parachain).
+If you are interested in contributing:
 
-- 😇 Please refer to the monorepo's
-  [contribution guidelines](https://github.com/paritytech/polkadot-sdk/blob/master/docs/contributor/CONTRIBUTING.md) and
-  [Code of Conduct](https://github.com/paritytech/polkadot-sdk/blob/master/docs/contributor/CODE_OF_CONDUCT.md).
+1. Fork the repository.
+2. Create a feature branch.
+3. Make your changes.
+4. Add or update tests.
+5. Submit a pull request with a clear description of the changes.
 
-## Getting Help
+Please keep pallet logic modular and include tests for new runtime functionality.
 
-- 🧑‍🏫 To learn about Polkadot in general, [docs.Polkadot.com](https://docs.polkadot.com/) website is a good starting point.
+---
 
-- 🧑‍🔧 For technical introduction, [here](https://github.com/paritytech/polkadot-sdk#-documentation) are
-  the Polkadot SDK documentation resources.
+## License
 
-- 👥 Additionally, there are [GitHub issues](https://github.com/paritytech/polkadot-sdk/issues) and
-  [Substrate StackExchange](https://substrate.stackexchange.com/).
-- 👥You can also reach out on the [Official Polkadot discord server](https://polkadot-discord.w3f.tools/)
-- 🧑Reach out on [Telegram](https://t.me/substratedevs) for more questions and discussions
+This project currently includes an `Unlicense` license file.
+
+See [LICENSE](LICENSE) for the full license text.
+
+---
+
+## Author
+
+**Aditya Kumar Mishra**
+
+- GitHub: [@Aditya-alchemist](https://github.com/Aditya-alchemist)
+- Repository: [Polkadot-OmniLend](https://github.com/Aditya-alchemist/Polkadot-OmniLend)
+
+---
+
+*OmniLend is an experimental blockchain development project. It is not a production-ready lending protocol. Do not use it to manage real assets or funds.*
